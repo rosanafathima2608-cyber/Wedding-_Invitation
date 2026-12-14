@@ -105,12 +105,12 @@
     justify-content: center;
     padding: 24px;
     background: radial-gradient(circle at center, #fff7f4 0%, #f5e3dd 100%);
-    transition: opacity 0.85s ease, transform 0.85s ease, visibility 0.85s;
+    transition: opacity 0.8s ease, transform 0.8s ease, visibility 0.8s;
   }
 
   #envelope-screen.opened {
     opacity: 0;
-    transform: scale(1.08);
+    transform: scale(1.06);
     visibility: hidden;
     pointer-events: none;
   }
@@ -135,6 +135,7 @@
     height: 240px;
     cursor: pointer;
     perspective: 900px;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .envelope-back {
@@ -212,14 +213,19 @@
 
   /* Unified Invitation Flow */
   #invitation-main {
+    display: none;
     position: relative;
     z-index: 10;
     max-width: 720px;
     margin: 0 auto;
     padding: 32px 16px 76px;
     opacity: 0;
-    transform: translateY(28px);
-    transition: opacity 0.95s ease 0.2s, transform 0.95s ease 0.2s;
+    transform: translateY(24px);
+    transition: opacity 0.85s ease, transform 0.85s ease;
+  }
+
+  #invitation-main.active {
+    display: block;
   }
 
   #invitation-main.visible {
@@ -248,14 +254,9 @@
   }
 
   .reveal-block {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.75s ease, transform 0.75s ease;
-  }
-
-  .reveal-block.shown {
     opacity: 1;
     transform: translateY(0);
+    transition: opacity 0.65s ease, transform 0.65s ease;
   }
 
   .bismillah {
@@ -555,11 +556,11 @@
   <!-- Envelope Intro -->
   <div id="envelope-screen">
     <div class="bismillah-top">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
-    <div class="envelope-wrapper" id="envelope" onclick="openEnvelope()">
+    <div class="envelope-wrapper" id="envelope" role="button" tabindex="0" aria-label="Open wedding invitation">
       <div class="envelope-back"></div>
       <div class="envelope-flap"></div>
       <div class="envelope-pocket"></div>
-      <div class="wax-seal">H&amp;R</div>
+      <div class="wax-seal" id="wax-seal">H&amp;R</div>
     </div>
     <p class="tap-hint">Tap the wax seal to open invitation</p>
   </div>
@@ -665,11 +666,13 @@
   </main>
 
   <script>
+    let isEnvelopeOpening = false;
+
     // Create ambient floating gold sparkles
     (function createAmbientSparkles() {
       const container = document.getElementById("ambient-sparkles");
-      const count = 24;
-      for (let i = 0; i < count; i++) {
+      if (!container) return;
+      for (let i = 0; i < 24; i++) {
         const dot = document.createElement("span");
         dot.className = "sparkle";
         const size = 4 + Math.random() * 6;
@@ -685,6 +688,8 @@
     // Burst effect when envelope opens
     function triggerOpenBurst() {
       const layer = document.getElementById("burst-layer");
+      if (!layer) return;
+      layer.innerHTML = "";
       const colors = ["#e5be67", "#f7dfb0", "#9e3b4f", "#f5c2c7", "#c49a45"];
       for (let i = 0; i < 36; i++) {
         const piece = document.createElement("span");
@@ -708,31 +713,26 @@
       }, 1600);
     }
 
-    function setupScrollReveal() {
-      const blocks = document.querySelectorAll(".reveal-block");
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("shown");
-            }
-          });
-        },
-        { threshold: 0.12 }
-      );
-      blocks.forEach((b) => observer.observe(b));
-
-      // Immediately show visible blocks on open
-      setTimeout(() => {
-        blocks.forEach((b) => {
-          const r = b.getBoundingClientRect();
-          if (r.top < window.innerHeight * 0.95) {
-            b.classList.add("shown");
-          }
-        });
-      }, 120);
-    }
-
     function openEnvelope() {
-      const env = document.getElementById('envelope');
-      const 
+      if (isEnvelopeOpening) return;
+      isEnvelopeOpening = true;
+
+      const env = document.getElementById("envelope");
+      const screen = document.getElementById("envelope-screen");
+      const main = document.getElementById("invitation-main");
+
+      if (env) env.classList.add("open");
+      triggerOpenBurst();
+
+      if (main) {
+        main.classList.add("active");
+      }
+
+      setTimeout(() => {
+        if (screen) screen.classList.add("opened");
+        if (main) {
+          requestAnimationFrame(() => {
+            main.classList.add("visible");
+          });
+        }
+        setTimeout(
